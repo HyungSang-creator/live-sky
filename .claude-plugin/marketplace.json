@@ -1,0 +1,13 @@
+{
+  "name": "live-sky",
+  "description": "바깥 날씨를 따라가는 Claude Code 배경",
+  "owner": {
+    "name": "HyungSang-creator"
+  },
+  "plugins": [
+    {
+      "name": "live-sky",
+      "source": "./"
+    }
+  ]
+}

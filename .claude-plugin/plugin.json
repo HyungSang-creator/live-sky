@@ -1,0 +1,11 @@
+{
+  "name": "live-sky",
+  "version": "0.1.0",
+  "description": "스노우와 레인: 눈을 굴려 눈사람을 만들고, 물웅덩이에 종이배를 띄우는 배경. 실제 날씨에 맞춰 켤 수도 있어요",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "HyungSang-creator"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/HyungSang-creator/live-sky"
+}
