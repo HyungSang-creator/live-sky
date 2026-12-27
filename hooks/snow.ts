@@ -272,19 +272,22 @@ const balls: Buffer = buffer({ size: [8, 4], float: 32, filter: 'nearest' }, p =
   // What stands free falls, hops a little, and comes to rest; two bases never share a place.
   for (let i = 0; i < BALLS; i++) {
     if (r[i]! > 0 && on[i]! < 0 && i !== grip) {
+      const was = y[i]!
       vy[i] = vy[i]! - 1300 * h
       y[i] = y[i]! + vy[i]! * h
       if (isOn(x[i]!)) {
-        // It sinks in a little, but never out of sight, however deep the snow and small the ball.
+        // It sinks in where it lands and stays there: new snow piles up round it, and lifts it
+        // only when it is all but buried. A tower may go deeper, as its head is still seen.
         const deep = pileAt(x[i]!)
-        const base = max(deep * 0.35 + r[i]! * 0.96, deep - r[i]! * 0.35)
+        const rest = max(min(was, deep * 0.35 + r[i]! * 0.96), r[i]! * 0.96)
+        const base = max(rest, deep - r[i]! * (count[i]! > 1.5 ? 0.85 : 0.6))
         if (y[i]! <= base) {
           const hit = vy[i]!
           if (hit < -BREAKS) {
             if (count[i]! > 1.5) comesDown = i
             else breaks = i
           }
-          y[i] = hit < -120 ? base : mix(y[i]!, base, clamp(h * 30, 0, 1))
+          y[i] = hit < -120 ? base : min(base, max(rest, was + 40 * h))
           vy[i] = hit < -120 ? hit * -HOP : 0
           vx[i] = vx[i]! * exp(-(1.6 + 0.12 * pileAt(x[i]!)) * h)
         }

@@ -1,6 +1,6 @@
 {
   "name": "live-sky",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A Claude Code backdrop that follows the weather outside: roll snow into a snowman, float a paper boat in the rain",
   "types": "./types/index.d.ts",
   "author": {
