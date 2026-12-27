@@ -4,23 +4,24 @@ import type { Place, Reading, Weather } from '../types'
 
 export const MINUTE = 60_000
 export const CHECK_EVERY = 10 * MINUTE
-export const HOME: Place = { name: '서울', lat: 37.57, lon: 126.98 }
+export const HOME: Place = { name: 'Seoul', lat: 37.57, lon: 126.98 }
 
-const PLACES: Record<string, [number, number]> = {
-  서울: [37.57, 126.98],
-  부산: [35.18, 129.08],
-  인천: [37.46, 126.71],
-  대구: [35.87, 128.6],
-  대전: [36.35, 127.38],
-  광주: [35.16, 126.85],
-  울산: [35.54, 129.31],
-  세종: [36.48, 127.29],
-  수원: [37.26, 127.03],
-  춘천: [37.88, 127.73],
-  강릉: [37.75, 128.88],
-  청주: [36.64, 127.49],
-  전주: [35.82, 127.15],
-  제주: [33.5, 126.53],
+/** Korean cities by their Korean names, which the search takes for other places. */
+const PLACES: Record<string, [string, number, number]> = {
+  서울: ['Seoul', 37.57, 126.98],
+  부산: ['Busan', 35.18, 129.08],
+  인천: ['Incheon', 37.46, 126.71],
+  대구: ['Daegu', 35.87, 128.6],
+  대전: ['Daejeon', 36.35, 127.38],
+  광주: ['Gwangju', 35.16, 126.85],
+  울산: ['Ulsan', 35.54, 129.31],
+  세종: ['Sejong', 36.48, 127.29],
+  수원: ['Suwon', 37.26, 127.03],
+  춘천: ['Chuncheon', 37.88, 127.73],
+  강릉: ['Gangneung', 37.75, 128.88],
+  청주: ['Cheongju', 36.64, 127.49],
+  전주: ['Jeonju', 35.82, 127.15],
+  제주: ['Jeju', 33.5, 126.53],
 }
 
 /** What a WMO weather code has falling from the sky, if anything. */
@@ -32,23 +33,27 @@ export function falling(code: number): Weather | null {
 
 export function describe(code: number): string {
   const kind = falling(code)
-  if (kind) return kind === 'snow' ? '눈' : code >= 95 ? '뇌우' : '비'
-  return code === 0 ? '맑음' : code <= 2 ? '대체로 맑음' : code === 3 ? '흐림' : '안개'
+  if (kind) return kind === 'snow' ? 'snow' : code >= 95 ? 'thunderstorm' : 'rain'
+  return code === 0 ? 'clear' : code <= 2 ? 'mostly clear' : code === 3 ? 'overcast' : 'fog'
 }
 
 export async function findPlace($: EngineInterface, name: string): Promise<Place | null> {
   const known = PLACES[name]
-  if (known) return { name, lat: known[0], lon: known[1] }
+  if (known) return { name: known[0], lat: known[1], lon: known[2] }
 
-  const url = `https://geocoding-api.open-meteo.com/v1/search?count=10&language=ko&name=${encodeURIComponent(name)}`
+  const url = `https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&name=${encodeURIComponent(name)}`
   const answer = await $.http.fetch(url, { timeoutMs: 10_000 })
   if (!answer.ok) return null
-  type Hit = { name: string; latitude: number; longitude: number; population?: number }
+  type Hit = { name: string; country?: string; latitude: number; longitude: number; population?: number }
   const hits = (JSON.parse(answer.text) as { results?: Hit[] }).results ?? []
   const best = [...hits].sort((a, b) => (b.population ?? 0) - (a.population ?? 0))[0]
   // Two decimals is about a kilometer, all the weather needs.
   return best
-    ? { name: best.name, lat: Number(best.latitude.toFixed(2)), lon: Number(best.longitude.toFixed(2)) }
+    ? {
+        name: best.country ? `${best.name}, ${best.country}` : best.name,
+        lat: Number(best.latitude.toFixed(2)),
+        lon: Number(best.longitude.toFixed(2)),
+      }
     : null
 }
 

@@ -10,7 +10,7 @@ const backdrop = {
 
 test('the snow is drawn with no glass, whatever an earlier version kept', async ($, on) => {
   const themes: unknown[] = []
-  mock.store(on, { mode: 'snow', style: 'blocks', place: { name: '부산', lat: 35.18, lon: 129.08 } })
+  mock.store(on, { mode: 'snow', style: 'blocks', place: { name: 'Busan', lat: 35.18, lon: 129.08 } })
   on('command.register', () => ({ value: { command: 'snow' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('theme.set', (_, e) => {
@@ -116,10 +116,10 @@ test('/weather with a place turns it on there, and says what it does', async ($,
     const input = { command: 'weather', args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } }
     return JSON.stringify(await $.command.run(input as Parameters<typeof $.command.run>[0]))
   }
-  expect(await run('부산')).toMatch(/부산 · 비 8°C → 레인 배경을 켰어요/)
+  expect(await run('부산')).toMatch(/Busan · rain 8°C → Rain is on/)
   expect(urls[0]).toMatch(/latitude=35\.18&longitude=129\.08/)
-  expect(await run('제주')).toMatch(/제주 · 대체로 맑음 8°C → 배경을 쉬어요/)
-  expect(await run('off')).toMatch(/껐어요/)
+  expect(await run('제주')).toMatch(/Jeju · mostly clear 8°C → nothing to show/)
+  expect(await run('off')).toMatch(/Backdrop off/)
 })
 
 test('a command alone turns its own on, and off when it is on already', async ($, on) => {
@@ -153,6 +153,33 @@ test('a command alone turns its own on, and off when it is on already', async ($
   await run('rain')
   expect(looks).toEqual(['snow', 'none', 'snow', 'rain', 'none'])
   // Clear outside: on, though nothing shows, so the second one turns it off.
-  expect(await run('weather')).toMatch(/배경을 쉬어요/)
-  expect(await run('weather')).toMatch(/껐어요/)
+  expect(await run('weather')).toMatch(/nothing to show/)
+  expect(await run('weather')).toMatch(/Backdrop off/)
+})
+
+test('/weather with an English city looks it up, and takes the biggest of that name', async ($, on) => {
+  const urls: string[] = []
+  mock.store(on)
+  mock.clock(on, { now: Date.UTC(2026, 11, 27, 10, 0) })
+  on('theme.set', () => ({ value: { isDrawn: true, requestId: 'b' } }))
+  on('theme.clear', () => ({ value: { isDrawn: true, requestId: 'b' } }))
+  on('http.fetch', (_, e) => {
+    urls.push(e.url)
+    const hits = [
+      { name: 'London', country: 'Canada', latitude: 42.98339, longitude: -81.23304, population: 422324 },
+      { name: 'London', country: 'United Kingdom', latitude: 51.50853, longitude: -0.12574, population: 8961989 },
+    ]
+    const results = e.url.includes('zzqqxx') ? undefined : hits
+    const text = JSON.stringify(
+      e.url.includes('geocoding') ? { results } : { current: { temperature_2m: 6, weather_code: 61 } },
+    )
+    return { value: { status: 200, ok: true, headers: {}, text } }
+  })
+  const run = async (args: string) => {
+    const input = { command: 'weather', args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } }
+    return JSON.stringify(await $.command.run(input as Parameters<typeof $.command.run>[0]))
+  }
+  expect(await run('London')).toMatch(/London, United Kingdom · rain 6°C → Rain is on/)
+  expect(urls[1]).toMatch(/latitude=51\.51&longitude=-0\.13/)
+  expect(await run('zzqqxx')).toMatch(/Couldn't find 'zzqqxx'/)
 })

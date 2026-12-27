@@ -5,7 +5,7 @@ import type { Mode, Place, Reading, Weather } from '../types'
 import { drawFlecks, drawStreaks } from './still'
 import { CHECK_EVERY, describe, falling, findPlace, HOME, readWeather } from './weather'
 
-const NAMES: Record<Weather, string> = { snow: '스노우', rain: '레인' }
+const NAMES: Record<Weather, string> = { snow: 'Snow', rain: 'Rain' }
 
 const isOn = atom({ plugin: 'live-sky', key: 'isOn' } as const, false)
 
@@ -64,7 +64,7 @@ async function hide($: EngineInterface, name: string): Promise<{ text: string }>
   active = null
   unwatch()
   await show($, null)
-  return { text: `배경을 껐어요. /${name} 를 다시 치면 켜져요.` }
+  return { text: `Backdrop off. Type /${name} again to turn it back on.` }
 }
 
 async function choose($: EngineInterface, weather: Weather, args: string): Promise<{ text: string }> {
@@ -75,15 +75,15 @@ async function choose($: EngineInterface, weather: Weather, args: string): Promi
   await $.store.set('mode', weather)
   unwatch()
   await show($, weather)
-  return { text: `${NAMES[weather]} 배경을 켰어요. /${weather} 를 다시 치면 꺼져요.` }
+  return { text: `${NAMES[weather]} is on. Type /${weather} again to turn it off.` }
 }
 
 async function chooseAuto($: EngineInterface, args: string): Promise<{ text: string }> {
   const word = args.trim()
   if (word === 'off' || (word === '' && active === 'auto')) return hide($, 'weather')
   if (word !== '' && word !== 'on') {
-    const found = await findPlace($, word)
-    if (!found) return { text: `'${word}' 지역을 찾지 못했어요. 영어 이름으로도 해보세요.` }
+    const found = await findPlace($, word).catch(() => null)
+    if (!found) return { text: `Couldn't find '${word}'. Check the spelling or your connection, or try a bigger city nearby.` }
     await $.store.set('place', found)
   }
   await $.store.set('isHidden', false)
@@ -91,19 +91,19 @@ async function chooseAuto($: EngineInterface, args: string): Promise<{ text: str
   active = 'auto'
   watch($)
   const { place, reading } = await follow($)
-  if (!reading) return { text: `${place.name} 날씨를 가져오지 못했어요. 10분 뒤에 다시 확인할게요.` }
+  if (!reading) return { text: `Couldn't get the weather for ${place.name}. It will check again in 10 minutes.` }
   const kind = falling(reading.code)
   const now = `${place.name} · ${describe(reading.code)} ${Math.round(reading.temp)}°C`
-  return { text: `${now} → ${kind ? `${NAMES[kind]} 배경을 켰어요.` : '배경을 쉬어요. 비나 눈이 오면 켜져요.'}` }
+  return { text: `${now} → ${kind ? `${NAMES[kind]} is on.` : 'nothing to show until it rains or snows. Try /snow or /rain.'}` }
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'snow', description: '스노우 배경 켜기, 다시 치면 끄기' })
-    await $.command.register({ name: 'rain', description: '레인 배경 켜기, 다시 치면 끄기' })
+    await $.command.register({ name: 'snow', description: 'Turn the snow backdrop on, or off again' })
+    await $.command.register({ name: 'rain', description: 'Turn the rain backdrop on, or off again' })
     await $.command.register({
       name: 'weather',
-      description: '실제 날씨에 맞춘 배경 켜기, 다시 치면 끄기. 지역은 /weather 부산',
+      description: 'Follow the real weather, or stop. Set your city: /weather London',
     })
     if ((await $.store.get('isHidden')) !== true) {
       const mode = await getMode($)
@@ -147,13 +147,13 @@ export const register: Register = on => {
     if (scene === 'rain') {
       return (
         <Shader module="./rain.ts">
-          <Svg source={drawStreaks(width, height)} alt="비가 내리는 물웅덩이 배경" isInteractive />
+          <Svg source={drawStreaks(width, height)} alt="Rain falling on a pool" isInteractive />
         </Shader>
       )
     }
     return (
       <Shader module="./snow.ts">
-        <Svg source={drawFlecks(width, height)} alt="조용히 눈 내리는 배경" isInteractive />
+        <Svg source={drawFlecks(width, height)} alt="Snow falling quietly" isInteractive />
       </Shader>
     )
   })

@@ -1,7 +1,7 @@
 {
   "name": "live-sky",
-  "version": "0.1.0",
-  "description": "스노우와 레인: 눈을 굴려 눈사람을 만들고, 물웅덩이에 종이배를 띄우는 배경. 실제 날씨에 맞춰 켤 수도 있어요",
+  "version": "0.2.0",
+  "description": "A Claude Code backdrop that follows the weather outside: roll snow into a snowman, float a paper boat in the rain",
   "types": "./types/index.d.ts",
   "author": {
     "name": "HyungSang-creator"
