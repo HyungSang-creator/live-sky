@@ -183,3 +183,77 @@ test('/weather with an English city looks it up, and takes the biggest of that n
   expect(urls[1]).toMatch(/latitude=51\.51&longitude=-0\.13/)
   expect(await run('zzqqxx')).toMatch(/Couldn't find 'zzqqxx'/)
 })
+
+for (const scene of ['snow-simple', 'rain-simple'] as const) {
+  test(`/${scene} draws its own shader, takes no pointer, and turns off again`, async ($, on) => {
+    const looks: string[] = []
+    mock.store(on, { isHidden: true })
+    on('command.register', () => ({ value: { command: scene } }))
+    on('session.start', (_, e) => ({ cwd: e.cwd }))
+    on('theme.set', (_, e) => {
+      looks.push(/"scene":"([\w-]+)"/.exec(JSON.stringify(e))?.[1] ?? '?')
+      return { value: { isDrawn: true, requestId: 'b' } }
+    })
+    on('theme.clear', () => {
+      looks.push('none')
+      return { value: { isDrawn: true, requestId: 'b' } }
+    })
+    const run = async (command: string) => {
+      const input = { command, args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } }
+      return JSON.stringify(await $.command.run(input as Parameters<typeof $.command.run>[0]))
+    }
+    await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+    await run(scene.startsWith('snow') ? 'snow' : 'rain')
+    expect(await run(scene)).toMatch(/Simple (snow|rain) is on/)
+    const ui = await $.ui.mount({ ...backdrop, props: { ...backdrop.props, scene } })
+    expect(JSON.stringify(await ui.find({ type: 'Shader' }))).toMatch(new RegExp(`${scene}\\.ts`))
+    await ui.unmount()
+    expect(await run(scene)).toMatch(/Backdrop off/)
+    expect(looks.slice(1)).toEqual([scene, 'none'])
+  })
+}
+
+test('/weather-simple follows the weather with the plain scenes, here and in the next session', async ($, on) => {
+  const looks: string[] = []
+  let code = 73
+  mock.store(on, { isHidden: true })
+  const clock = mock.clock(on, { now: Date.UTC(2026, 11, 27, 10, 0) })
+  on('command.register', () => ({ value: { command: 'weather-simple' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('theme.set', (_, e) => {
+    looks.push(/"scene":"([\w-]+)"/.exec(JSON.stringify(e))?.[1] ?? '?')
+    return { value: { isDrawn: true, requestId: 'b' } }
+  })
+  on('theme.clear', () => {
+    looks.push('none')
+    return { value: { isDrawn: true, requestId: 'b' } }
+  })
+  on('http.fetch', () => {
+    const text = JSON.stringify({ current: { temperature_2m: -2, weather_code: code } })
+    return { value: { status: 200, ok: true, headers: {}, text } }
+  })
+  const run = async (command: string, args = '') => {
+    const input = { command, args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } }
+    return JSON.stringify(await $.command.run(input as Parameters<typeof $.command.run>[0]))
+  }
+  const start = () => $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const later = async (next: number) => {
+    code = next
+    await clock.advance(10 * 60_000)
+    await clock.settle()
+  }
+  await start()
+  expect(await run('weather-simple')).toMatch(/Seoul · snow -2°C → Simple snow is on/)
+  await start()
+  await clock.settle()
+  expect(looks).toEqual(['snow-simple'])
+  await later(61)
+  await later(1)
+  expect(looks).toEqual(['snow-simple', 'rain-simple', 'none'])
+  await later(73)
+  // The other one takes over at once, and only its own command turns it off.
+  expect(await run('weather')).toMatch(/→ Snow is on/)
+  expect(looks.slice(3)).toEqual(['snow-simple', 'snow'])
+  expect(await run('weather-simple')).toMatch(/Simple snow is on/)
+  expect(await run('weather-simple')).toMatch(/Backdrop off. Type \/weather-simple again/)
+})

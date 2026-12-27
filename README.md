@@ -6,6 +6,7 @@ A backdrop for Claude Code in the desktop app that follows the weather outside. 
 
 - **Snow** piles up on the message box. Roll it into balls and stack them into a snowman.
 - **Rain** fills a pool on the message box. Pick up the paper boat, or press and hold anywhere above the water to open an umbrella. Let go of the umbrella over the boat to leave it standing there, and drag it off to take it back.
+- **Simple** versions of both just fall, with nothing to play with: lighter, and quieter to work next to.
 
 ## Install
 
@@ -27,6 +28,7 @@ In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add 
 
 1. **Set your city.** It starts with Seoul: type `/weather London`, or wherever you are.
 2. **Nothing on screen?** That's normal when it isn't raining or snowing. Type `/snow` or `/rain` to see one right away.
+3. **Prefer it calm?** Type `/weather-simple`.
 
 ## Commands
 
@@ -37,6 +39,9 @@ In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add 
 | `/weather on` | Say what the weather is now, without turning anything off |
 | `/snow` | Snow, whatever the weather. Again to turn it off |
 | `/rain` | Rain, whatever the weather. Again to turn it off |
+| `/weather-simple` | Follow the real weather with the simple versions. Takes a city too |
+| `/snow-simple` | Just falling snow |
+| `/rain-simple` | Just falling rain |
 
 Your choice carries over to sessions you open later.
 
