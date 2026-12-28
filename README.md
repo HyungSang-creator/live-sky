@@ -2,9 +2,13 @@
 
 A backdrop for Claude Code in the desktop app that follows the weather outside. It snows when it's snowing, rains when it's raining, and stays out of the way the rest of the time.
 
-![Rain: a paper boat and an umbrella on the water (simulated)](images/rain.png)
+![Snow: rolling three balls into a snowman, which then watches the pointer](images/snow.gif)
 
-- **Snow** piles up on the message box. Roll it into balls and stack them into a snowman.
+![Rain: opening an umbrella, leaving it standing in the paper boat, and moving the boat](images/rain.gif)
+
+*Simulated: drawn with the mod's own code, with a plain box in place of the message box.*
+
+- **Snow** piles up on the message box. Roll it into balls and stack them into a snowman. It watches your pointer.
 - **Rain** fills a pool on the message box. Pick up the paper boat, or press and hold anywhere above the water to open an umbrella. Let go of the umbrella over the boat to leave it standing there, and drag it off to take it back.
 - **Simple** versions of both just fall, with nothing to play with: lighter, and quieter to work next to.
 
